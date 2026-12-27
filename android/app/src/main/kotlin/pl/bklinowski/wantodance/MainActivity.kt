@@ -1,4 +1,4 @@
-package com.example.want2dance
+package pl.bklinowski.wantodance
 
 import io.flutter.embedding.android.FlutterActivity
 
