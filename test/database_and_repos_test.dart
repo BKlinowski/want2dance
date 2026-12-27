@@ -326,6 +326,45 @@ void main() {
     });
 
     test(
+      'stores choreography notes and videos and cascades delete returning paths',
+      () async {
+        final choreo = await choreoRepo.createChoreography(
+          name: 'Showcase Samba',
+          danceStyle: DanceStyle.samba,
+        );
+
+        final updated = await choreoRepo.updateChoreographyNotes(
+          id: choreo.id,
+          notesJson: '[{"insert":"Start on beat 1\\n"}]',
+          notesPlainText: 'Start on beat 1',
+        );
+        expect(updated.notesPlainText, 'Start on beat 1');
+
+        final v1 = await choreoRepo.addVideo(
+          choreographyId: choreo.id,
+          relativePath: 'videos/choreo_1.mp4',
+          originalName: 'choreo_1.mp4',
+        );
+        await choreoRepo.addVideo(
+          choreographyId: choreo.id,
+          relativePath: 'videos/choreo_2.mp4',
+          originalName: 'choreo_2.mp4',
+        );
+
+        final deletedSingle = await choreoRepo.deleteVideo(v1.id);
+        expect(deletedSingle, 'videos/choreo_1.mp4');
+
+        final remainingPaths = await choreoRepo.deleteChoreography(choreo.id);
+        expect(remainingPaths, ['videos/choreo_2.mp4']);
+        expect(await choreoRepo.watchChoreographyById(choreo.id).first, isNull);
+        expect(
+          await choreoRepo.watchVideosForChoreography(choreo.id).first,
+          isEmpty,
+        );
+      },
+    );
+
+    test(
       'allows duplicate steps, enforces matching style, re-indexes on remove, and reorders',
       () async {
         final choreo = await choreoRepo.createChoreography(

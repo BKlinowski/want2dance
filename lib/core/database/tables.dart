@@ -41,8 +41,26 @@ class Choreographies extends Table {
   TextColumn get category => textEnum<DanceCategory>()();
   TextColumn get danceStyle => textEnum<DanceStyle>()();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  TextColumn get notesJson =>
+      text().withDefault(const Constant(defaultStepNotesJson))();
+  TextColumn get notesPlainText => text().withDefault(const Constant(''))();
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
+}
+
+@TableIndex(
+  name: 'idx_choreography_videos_choreo_id',
+  columns: {#choreographyId},
+)
+class ChoreographyVideos extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get choreographyId =>
+      integer().references(Choreographies, #id, onDelete: KeyAction.cascade)();
+  TextColumn get relativePath => text().unique()();
+  TextColumn get originalName => text().nullable()();
+  IntColumn get durationMs => integer().nullable()();
+  IntColumn get sizeBytes => integer().nullable()();
+  IntColumn get createdAt => integer()();
 }
 
 @TableIndex(

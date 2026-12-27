@@ -39,6 +39,13 @@ final choreographyStepsProvider =
           .watchChoreographySteps(choreographyId);
     });
 
+final choreographyVideosProvider =
+    StreamProvider.family<List<ChoreographyVideo>, int>((ref, choreographyId) {
+      return ref
+          .watch(choreoRepositoryProvider)
+          .watchVideosForChoreography(choreographyId);
+    });
+
 /// Local steps stream for the choreography editor picker sheet so this feature
 /// only depends on the shared `StepsRepository` contract.
 final choreoAvailableStepsProvider =
