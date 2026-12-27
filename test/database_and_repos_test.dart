@@ -108,6 +108,18 @@ void main() {
         150,
       );
       expect(
+        KttRepository.calculateDiscount(basePricePln: 200, checkIns: 25),
+        200,
+      );
+      expect(
+        KttRepository.calculateDiscount(basePricePln: 170, checkIns: 5),
+        50,
+      );
+      expect(
+        KttRepository.calculateAmountPayable(basePricePln: 200, checkIns: 25),
+        0,
+      );
+      expect(
         KttRepository.calculateAmountPayable(basePricePln: 50, checkIns: 10),
         0,
       );

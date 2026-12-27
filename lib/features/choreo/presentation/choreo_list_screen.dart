@@ -297,11 +297,6 @@ class _ChoreoListScreenState extends ConsumerState<ChoreoListScreen> {
               message:
                   'Dodaj pierwszą choreografię dla tańca '
                   '${widget.danceStyle.displayName}.',
-              action: FilledButton.icon(
-                onPressed: _createChoreography,
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Nowa choreografia'),
-              ),
             );
           }
 

@@ -515,7 +515,10 @@ class _CheckInsCounterCard extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final canDecrement = !month.isPaid && !isBusy && month.checkIns > 0;
     final canIncrement = !month.isPaid && !isBusy;
-    final totalDiscount = month.checkIns * KttRepository.discountPerCheckInPln;
+    final totalDiscount = KttRepository.calculateDiscount(
+      basePricePln: month.basePricePln,
+      checkIns: month.checkIns,
+    );
 
     return Card(
       margin: EdgeInsets.zero,
@@ -820,7 +823,10 @@ class _SummaryBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final totalDiscount = month.checkIns * KttRepository.discountPerCheckInPln;
+    final totalDiscount = KttRepository.calculateDiscount(
+      basePricePln: month.basePricePln,
+      checkIns: month.checkIns,
+    );
     final amountText = month.isPaid ? '0 zł (Opłacone)' : '$amountPayable zł';
     final amountColor = month.isPaid || amountPayable == 0
         ? _paidAccentColor
@@ -897,7 +903,10 @@ class _MonthDetailSheet extends StatelessWidget {
       basePricePln: month.basePricePln,
       checkIns: month.checkIns,
     );
-    final totalDiscount = month.checkIns * KttRepository.discountPerCheckInPln;
+    final totalDiscount = KttRepository.calculateDiscount(
+      basePricePln: month.basePricePln,
+      checkIns: month.checkIns,
+    );
 
     return SafeArea(
       top: false,

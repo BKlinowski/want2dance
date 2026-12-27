@@ -22,12 +22,25 @@ class KttRepository {
     return '$year-$month';
   }
 
+  static int calculateDiscount({
+    required int basePricePln,
+    required int checkIns,
+  }) {
+    final effectiveBase = max(0, basePricePln);
+    final effectiveCheckIns = max(0, checkIns);
+    return min(effectiveBase, effectiveCheckIns * discountPerCheckInPln);
+  }
+
   static int calculateAmountPayable({
     required int basePricePln,
     required int checkIns,
   }) {
-    final effectiveCheckIns = max(0, checkIns);
-    return max(0, basePricePln - effectiveCheckIns * discountPerCheckInPln);
+    final effectiveBase = max(0, basePricePln);
+    return max(
+      0,
+      effectiveBase -
+          calculateDiscount(basePricePln: effectiveBase, checkIns: checkIns),
+    );
   }
 
   Stream<List<KttMonth>> watchAllMonths() {
