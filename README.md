@@ -78,6 +78,49 @@ flutter build apk --debug
 flutter build ios --no-codesign
 ```
 
+## CI/CD & Android Releases
+
+- **App ID (Android & iOS):** `pl.bklinowski.wantodance` (`RunnerTests`: `pl.bklinowski.wantodance.RunnerTests`).
+- **CI (`.github/workflows/ci.yml`):** runs `dart format` check, `flutter analyze`, `flutter test`, and `flutter build apk --debug` on every push and pull request to `dev` and `main`.
+- **Android Release (`.github/workflows/release-android.yml`):** triggered by pushing a `v*` tag (e.g. `v1.0.0`, or pre-release `v1.0.0-beta.1`) or manually via `workflow_dispatch`. Publishes a single signed universal APK (`want2dance-<tag>.apk`) to GitHub Releases with auto-generated notes.
+
+### One-time Android signing setup
+
+Generate a release keystore **outside the repository** and keep a safe backup:
+
+```bash
+keytool -genkey -v -keystore ~/want2dance-upload-keystore.jks \
+  -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+
+Encode it to base64 and copy it (do not commit it):
+
+```bash
+base64 -i ~/want2dance-upload-keystore.jks | pbcopy
+```
+
+Add these 4 repository secrets under **GitHub → Settings → Secrets and variables → Actions**:
+- `ANDROID_KEYSTORE_BASE64` — base64-encoded keystore
+- `ANDROID_KEYSTORE_PASSWORD` — keystore password
+- `ANDROID_KEY_ALIAS` — key alias (e.g. `upload`)
+- `ANDROID_KEY_PASSWORD` — key password
+
+For local signed builds, create `android/key.properties` (already ignored by Git):
+
+```properties
+storeFile=/absolute/path/to/want2dance-upload-keystore.jks
+storePassword=YOUR_STORE_PASSWORD
+keyAlias=upload
+keyPassword=YOUR_KEY_PASSWORD
+```
+
+To publish a release: bump `version:` in `pubspec.yaml`, commit, then push a tag:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
 ## Offline & Platform Configuration
 
 - **Typography:** Lato `.ttf` files are bundled locally under `assets/fonts/` (`google_fonts` removed so no runtime network requests occur).
@@ -87,5 +130,4 @@ flutter build ios --no-codesign
 
 ## Outstanding Items
 
-- Replace placeholder application ID `com.example.want2dance` and configure release signing before distribution.
 - Optionally add iOS `isExcludedFromBackup` native flag for the `videos/` directory if iCloud backup exclusion is desired.
