@@ -9,7 +9,16 @@ class ChoreoCategoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Choreografie')),
+      appBar: AppBar(
+        title: const Text('Choreografie'),
+        actions: [
+          IconButton(
+            tooltip: 'Kopia zapasowa',
+            icon: const Icon(Icons.settings_rounded),
+            onPressed: () => context.push('/settings'),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           children: [

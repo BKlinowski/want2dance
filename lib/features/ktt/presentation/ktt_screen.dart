@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:want2dance/core/database/app_database.dart';
 import 'package:want2dance/core/widgets/confirm_dialog.dart';
 import 'package:want2dance/core/widgets/empty_state.dart';
@@ -150,7 +151,16 @@ class _KttScreenState extends ConsumerState<KttScreen> {
     final monthsAsync = ref.watch(kttMonthsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('KTT')),
+      appBar: AppBar(
+        title: const Text('KTT'),
+        actions: [
+          IconButton(
+            tooltip: 'Kopia zapasowa',
+            icon: const Icon(Icons.settings_rounded),
+            onPressed: () => context.push('/settings'),
+          ),
+        ],
+      ),
       body: monthsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => EmptyState(

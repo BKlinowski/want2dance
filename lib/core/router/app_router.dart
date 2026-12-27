@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:want2dance/core/models/dance_style.dart';
 import 'package:want2dance/core/widgets/main_shell.dart';
+import 'package:want2dance/features/backup/presentation/backup_screen.dart';
 import 'package:want2dance/features/choreo/presentation/choreo_category_screen.dart';
 import 'package:want2dance/features/choreo/presentation/choreo_editor_screen.dart';
 import 'package:want2dance/features/choreo/presentation/choreo_list_screen.dart';
@@ -37,6 +38,11 @@ GoRouter createAppRouter({GlobalKey<NavigatorState>? navigatorKey}) {
       message: 'Nie udało się otworzyć adresu: ${state.uri.path}',
     ),
     routes: [
+      GoRoute(
+        path: '/settings',
+        parentNavigatorKey: effectiveRootKey,
+        builder: (context, state) => const BackupScreen(),
+      ),
       // Open step detail on the root navigator so Quill toolbar and video get
       // full screen height above the bottom navigation bar.
       GoRoute(

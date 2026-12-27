@@ -38,7 +38,16 @@ class _StepsCategoryScreenState extends ConsumerState<StepsCategoryScreen> {
     final hasQuery = _query.trim().isNotEmpty;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Katalog kroków')),
+      appBar: AppBar(
+        title: const Text('Katalog kroków'),
+        actions: [
+          IconButton(
+            tooltip: 'Kopia zapasowa',
+            icon: const Icon(Icons.settings_rounded),
+            onPressed: () => context.push('/settings'),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           children: [
