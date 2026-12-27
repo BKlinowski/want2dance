@@ -199,9 +199,7 @@ class _ChoreoListScreenState extends ConsumerState<ChoreoListScreen> {
     final confirmed = await showConfirmDialog(
       context: context,
       title: 'Usunąć choreografię?',
-      message:
-          'Choreografia „${choreo.name}” zostanie trwale usunięta. '
-          'Kroki w katalogu pozostaną nienaruszone.',
+      message: 'Choreografia „${choreo.name}” zostanie trwale usunięta.',
       confirmLabel: 'Usuń',
     );
     if (!confirmed || !mounted) {
