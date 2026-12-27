@@ -178,6 +178,30 @@ class ChoreoRepository {
     });
   }
 
+  /// Renames a stored choreography video attachment's display name.
+  Future<ChoreographyVideo> renameVideo({
+    required int videoId,
+    required String name,
+  }) async {
+    final trimmedName = _requireNonEmptyName(name);
+    return _db.transaction(() async {
+      final existing = await (_db.select(
+        _db.choreographyVideos,
+      )..where((t) => t.id.equals(videoId))).getSingleOrNull();
+      if (existing == null) {
+        throw StateError('Choreography video with id $videoId was not found.');
+      }
+
+      final rows =
+          await (_db.update(
+            _db.choreographyVideos,
+          )..where((t) => t.id.equals(videoId))).writeReturning(
+            ChoreographyVideosCompanion(originalName: Value(trimmedName)),
+          );
+      return rows.single;
+    });
+  }
+
   /// Deletes the video record and returns its relative path so the caller can
   /// remove the physical file after commit.
   Future<String?> deleteVideo(int videoId) async {

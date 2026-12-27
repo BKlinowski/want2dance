@@ -275,6 +275,11 @@ void main() {
           relativePath: 'videos/v1.mp4',
           originalName: 'v1.mp4',
         );
+        final renamedV1 = await stepsRepo.renameVideo(
+          videoId: v1.id,
+          name: 'Z zajęć — wolne tempo',
+        );
+        expect(renamedV1.originalName, 'Z zajęć — wolne tempo');
         await stepsRepo.addVideo(
           stepId: step.id,
           relativePath: 'videos/v2.mp4',
@@ -345,6 +350,11 @@ void main() {
           relativePath: 'videos/choreo_1.mp4',
           originalName: 'choreo_1.mp4',
         );
+        final renamedV1 = await choreoRepo.renameVideo(
+          videoId: v1.id,
+          name: 'Cały układ z muzyką',
+        );
+        expect(renamedV1.originalName, 'Cały układ z muzyką');
         await choreoRepo.addVideo(
           choreographyId: choreo.id,
           relativePath: 'videos/choreo_2.mp4',

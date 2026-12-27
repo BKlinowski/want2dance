@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:want2dance/core/database/app_database.dart';
 import 'package:want2dance/core/providers.dart';
 import 'package:want2dance/core/widgets/confirm_dialog.dart';
+import 'package:want2dance/core/widgets/video_name_dialog.dart';
 import 'package:want2dance/features/choreo/state/choreo_providers.dart';
 import 'package:want2dance/features/steps/presentation/widgets/step_video_player.dart';
 
@@ -189,12 +190,30 @@ class ChoreoNotesAndVideosTabState
     try {
       final imported = await videoStorage.importVideo(picked.path);
       importedPath = imported.relativePath;
+
+      final suggestedName = isGeneratedPickerVideoName(imported.originalName)
+          ? defaultVideoDisplayName()
+          : imported.originalName;
+      String displayName = suggestedName;
+      if (mounted) {
+        final chosenName = await showVideoNameDialog(
+          context: context,
+          title: 'Nazwij nagranie',
+          confirmLabel: 'Zapisz',
+          cancelLabel: 'Domyślna',
+          initialValue: suggestedName,
+        );
+        if (chosenName != null) {
+          displayName = chosenName;
+        }
+      }
+
       await ref
           .read(choreoRepositoryProvider)
           .addVideo(
             choreographyId: widget.choreography.id,
             relativePath: imported.relativePath,
-            originalName: imported.originalName,
+            originalName: displayName,
             sizeBytes: imported.sizeBytes,
           );
       _showSnackBar('Dodano nagranie choreografii.');
@@ -205,6 +224,27 @@ class ChoreoNotesAndVideosTabState
       _showSnackBar('Nie udało się dodać nagrania wideo.');
     } finally {
       if (mounted) setState(() => _isImportingVideo = false);
+    }
+  }
+
+  Future<void> _renameVideo(ChoreographyVideo video) async {
+    final currentName = video.originalName?.trim().isNotEmpty == true
+        ? video.originalName!.trim()
+        : defaultVideoDisplayName();
+    final newName = await showVideoNameDialog(
+      context: context,
+      title: 'Zmień nazwę nagrania',
+      confirmLabel: 'Zapisz',
+      initialValue: currentName,
+    );
+    if (newName == null || newName == currentName || !mounted) return;
+
+    try {
+      await ref
+          .read(choreoRepositoryProvider)
+          .renameVideo(videoId: video.id, name: newName);
+    } catch (_) {
+      _showSnackBar('Nie udało się zmienić nazwy nagrania.');
     }
   }
 
@@ -528,6 +568,7 @@ class ChoreoNotesAndVideosTabState
                             : video.id;
                       });
                     },
+                    onRename: () => _renameVideo(video),
                     onDelete: () => _deleteVideo(video),
                   ),
                   const SizedBox(height: 12),
@@ -546,12 +587,14 @@ class _ChoreoVideoCard extends ConsumerWidget {
     required this.video,
     required this.isExpanded,
     required this.onTogglePlay,
+    required this.onRename,
     required this.onDelete,
   });
 
   final ChoreographyVideo video;
   final bool isExpanded;
   final VoidCallback onTogglePlay;
+  final VoidCallback onRename;
   final VoidCallback onDelete;
 
   @override
@@ -588,13 +631,23 @@ class _ChoreoVideoCard extends ConsumerWidget {
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
-            trailing: IconButton(
-              tooltip: 'Usuń nagranie',
-              icon: Icon(
-                Icons.delete_outline_rounded,
-                color: colorScheme.error,
-              ),
-              onPressed: onDelete,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: 'Zmień nazwę nagrania',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: onRename,
+                ),
+                IconButton(
+                  tooltip: 'Usuń nagranie',
+                  icon: Icon(
+                    Icons.delete_outline_rounded,
+                    color: colorScheme.error,
+                  ),
+                  onPressed: onDelete,
+                ),
+              ],
             ),
             onTap: onTogglePlay,
           ),
