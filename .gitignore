@@ -1,11 +1,35 @@
 # Miscellaneous
 *.class
-*.lock
 *.log
 *.pyc
 *.swp
 .buildlog/
 .history
+.DS_Store
+
+# IDE and editor files
+.idea/
+*.iml
+.vscode/
+
+# Environment and secrets
+.env
+.env.*
+*.p12
+*.pem
+*.mobileprovision
+
+# Local databases and media temp files
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
+*.mp4
+*.mov
+*.mkv
+*.tmp
 
 
 
