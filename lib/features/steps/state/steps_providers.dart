@@ -4,6 +4,13 @@ import 'package:want2dance/core/models/dance_style.dart';
 import 'package:want2dance/core/providers.dart';
 
 typedef StepsFilter = ({DanceStyle style, String query});
+typedef AllStepsFilter = ({DanceCategory? category, String query});
+
+final allStepsProvider = StreamProvider.family<List<DanceStep>, AllStepsFilter>(
+  (ref, filter) => ref
+      .watch(stepsRepositoryProvider)
+      .watchAllSteps(category: filter.category, query: filter.query),
+);
 
 final stepsByStyleProvider =
     StreamProvider.family<List<DanceStep>, StepsFilter>(

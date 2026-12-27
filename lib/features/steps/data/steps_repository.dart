@@ -22,6 +22,34 @@ class StepsRepository {
 
   final AppDatabase _db;
 
+  Stream<List<DanceStep>> watchAllSteps({
+    DanceCategory? category,
+    String query = '',
+  }) {
+    final normalizedQuery = query.trim().toLowerCase();
+    final statement = _db.select(_db.danceSteps)
+      ..orderBy([
+        (t) => OrderingTerm.asc(t.name),
+        (t) => OrderingTerm.asc(t.id),
+      ]);
+    if (category != null) {
+      statement.where((t) => t.category.equalsValue(category));
+    }
+
+    return statement.watch().map((rows) {
+      if (normalizedQuery.isEmpty) {
+        return rows;
+      }
+
+      // Filter in Dart so Polish diacritics are matched case-insensitively.
+      return rows.where((step) {
+        return step.name.toLowerCase().contains(normalizedQuery) ||
+            step.notesPlainText.toLowerCase().contains(normalizedQuery) ||
+            step.danceStyle.displayName.toLowerCase().contains(normalizedQuery);
+      }).toList();
+    });
+  }
+
   Stream<List<DanceStep>> watchStepsByStyle(
     DanceStyle style, {
     String query = '',

@@ -107,7 +107,9 @@ void main() {
     }
   });
 
-  testWidgets('Kroki -> Standard shows Standard dances', (tester) async {
+  testWidgets('Kroki catalog filters by category and searches globally', (
+    tester,
+  ) async {
     final db = await _pumpApp(tester);
     try {
       await tester.tap(
@@ -116,19 +118,26 @@ void main() {
           matching: find.text('Kroki'),
         ),
       );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Standard'), findsOneWidget);
-      await tester.tap(find.text('Standard'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
 
       expect(
         find.descendant(
           of: find.byType(AppBar),
-          matching: find.text('Kroki — Standard'),
+          matching: find.text('Katalog kroków'),
         ),
         findsOneWidget,
       );
+      expect(find.byType(SegmentedButton<DanceCategory?>), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(SegmentedButton<DanceCategory?>),
+          matching: find.text('Standard'),
+        ),
+      );
+      await tester.pumpAndSettle();
 
       final listScrollable = find.byType(Scrollable).first;
       for (final style in DanceCategory.st.styles) {
@@ -143,6 +152,20 @@ void main() {
 
       expect(find.text(DanceStyle.samba.displayName), findsNothing);
       expect(find.text(DanceStyle.chaCha.displayName), findsNothing);
+
+      // Switch back to all categories and verify global live search.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(SegmentedButton<DanceCategory?>),
+          matching: find.text('Wszystkie'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'Alemana');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Alemana'), findsWidgets);
     } finally {
       await _disposeApp(tester, db);
     }
