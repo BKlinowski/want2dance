@@ -29,14 +29,33 @@ void main() {
   });
 
   group('AppDatabase & seeding', () {
-    test('enables foreign keys and keeps empty seed list idempotent', () async {
-      final result = await db.customSelect('PRAGMA foreign_keys').getSingle();
-      expect(result.read<int>('foreign_keys'), 1);
+    test(
+      'enables foreign keys, seeds all 10 dances once, and respects deletions',
+      () async {
+        final result = await db.customSelect('PRAGMA foreign_keys').getSingle();
+        expect(result.read<int>('foreign_keys'), 1);
 
-      await seedInitialSteps(db);
-      final steps = await db.select(db.danceSteps).get();
-      expect(steps, isEmpty);
-    });
+        final initialSteps = await db.select(db.danceSteps).get();
+        expect(initialSteps.length, initialStepSeeds.length);
+        for (final style in DanceStyle.values) {
+          expect(
+            initialSteps.where((s) => s.danceStyle == style),
+            isNotEmpty,
+            reason: 'Expected seeded steps for ${style.name}',
+          );
+        }
+        expect(initialSteps.every((s) => s.isSeeded), isTrue);
+
+        // Delete one seeded step and re-run seeding: must not re-insert it.
+        final removed = initialSteps.first;
+        await stepsRepo.deleteStep(removed.id);
+        await seedInitialSteps(db);
+
+        final afterReseed = await db.select(db.danceSteps).get();
+        expect(afterReseed.length, initialSteps.length - 1);
+        expect(afterReseed.any((s) => s.id == removed.id), isFalse);
+      },
+    );
 
     test('enforces KttMonths CHECK constraints at SQLite level', () async {
       final now = DateTime.now().millisecondsSinceEpoch;

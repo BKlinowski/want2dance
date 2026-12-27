@@ -51,7 +51,7 @@ lib/
 - Current `schemaVersion`: `1`.
 - Tables: `dance_steps`, `step_videos`, `choreographies`, `choreography_steps` (own `id` PK to allow duplicate steps), `ktt_months` (`CHECK` constraints for `base_price_pln` `10..500` and `check_ins >= 0`), `app_settings`.
 - Both `category` (`DanceCategory`) and `dance_style` (`DanceStyle`) are stored via Drift `textEnum<...>()`.
-- Pre-seeded step catalog hook lives in `lib/core/database/seed_steps.dart` (`initialStepSeeds` is intentionally empty until the curated list is approved).
+- Pre-seeded step catalog lives in `lib/core/database/seed_steps.dart` (curated ISTD International Standard & Latin figures merged flat per dance, seeded once via `app_settings` flag `initial_steps_seeded_v1` so deleted seeded steps are never re-inserted).
 
 Regenerate Drift code after modifying `tables.dart` or `app_database.dart`:
 
@@ -87,6 +87,5 @@ flutter build ios --no-codesign
 
 ## Outstanding Items
 
-- Populate the approved pre-seeded step catalog in `lib/core/database/seed_steps.dart`.
 - Replace placeholder application ID `com.example.want2dance` and configure release signing before distribution.
 - Optionally add iOS `isExcludedFromBackup` native flag for the `videos/` directory if iCloud backup exclusion is desired.
