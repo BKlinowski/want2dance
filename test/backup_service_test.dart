@@ -90,6 +90,22 @@ void main() {
       name: 'Evening Rumba',
       danceStyle: DanceStyle.rumba,
     );
+    await choreoRepo.updateChoreographyNotes(
+      id: choreo.id,
+      notesJson: '[{"insert":"Cue music on 4\\n"}]',
+      notesPlainText: 'Cue music on 4',
+    );
+    final choreoClip = File(p.join(tempExportDir.path, 'choreo_full.mp4'));
+    await choreoClip.writeAsBytes([99, 88, 77]);
+    final importedChoreoVideo = await sourceVideoStorage.importVideo(
+      choreoClip.path,
+    );
+    await choreoRepo.addVideo(
+      choreographyId: choreo.id,
+      relativePath: importedChoreoVideo.relativePath,
+      originalName: importedChoreoVideo.originalName,
+      sizeBytes: importedChoreoVideo.sizeBytes,
+    );
     await choreoRepo.addStepToChoreography(
       choreographyId: choreo.id,
       stepId: customStep.id,
@@ -161,16 +177,28 @@ void main() {
 
     final preview = await targetBackup.inspectBackupZip(zipFile);
     expect(preview.includesVideos, isTrue);
-    expect(preview.videoCount, 1);
+    expect(preview.videoCount, 2);
     expect(preview.missingVideoFiles, 0);
 
     final result = await targetBackup.restoreBackupZip(zipFile);
-    expect(result.restoredVideoCount, 1);
+    expect(result.restoredVideoCount, 2);
     expect(result.skippedVideoCount, 0);
 
     final restoredVideos = await targetDb.select(targetDb.stepVideos).get();
     expect(restoredVideos, hasLength(1));
     expect(restoredVideos.single.relativePath, sample.video.relativePath);
+
+    final restoredChoreo =
+        (await targetDb.select(targetDb.choreographies).get()).single;
+    expect(restoredChoreo.notesPlainText, 'Cue music on 4');
+    final restoredChoreoVideos = await targetDb
+        .select(targetDb.choreographyVideos)
+        .get();
+    expect(restoredChoreoVideos, hasLength(1));
+    final restoredChoreoFile = await targetVideoStorage.resolveFile(
+      restoredChoreoVideos.single.relativePath,
+    );
+    expect(await restoredChoreoFile.readAsBytes(), [99, 88, 77]);
 
     final restoredFile = await targetVideoStorage.resolveFile(
       restoredVideos.single.relativePath,

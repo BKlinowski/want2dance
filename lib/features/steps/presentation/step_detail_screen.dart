@@ -14,6 +14,7 @@ import 'package:want2dance/core/media/video_storage_service.dart';
 import 'package:want2dance/core/providers.dart';
 import 'package:want2dance/core/widgets/confirm_dialog.dart';
 import 'package:want2dance/core/widgets/empty_state.dart';
+import 'package:want2dance/core/widgets/video_name_dialog.dart';
 import 'package:want2dance/features/steps/presentation/widgets/step_video_player.dart';
 import 'package:want2dance/features/steps/state/steps_providers.dart';
 
@@ -223,12 +224,29 @@ class _StepDetailScreenState extends ConsumerState<StepDetailScreen> {
       );
       copiedRelativePath = imported.relativePath;
 
+      final suggestedName = isGeneratedPickerVideoName(imported.originalName)
+          ? defaultVideoDisplayName()
+          : imported.originalName;
+      String displayName = suggestedName;
+      if (mounted) {
+        final chosenName = await showVideoNameDialog(
+          context: context,
+          title: 'Nazwij nagranie',
+          confirmLabel: 'Zapisz',
+          cancelLabel: 'Domyślna',
+          initialValue: suggestedName,
+        );
+        if (chosenName != null) {
+          displayName = chosenName;
+        }
+      }
+
       final savedVideo = await ref
           .read(stepsRepositoryProvider)
           .addVideo(
             stepId: widget.stepId,
             relativePath: imported.relativePath,
-            originalName: imported.originalName,
+            originalName: displayName,
             sizeBytes: imported.sizeBytes,
           );
       copiedRelativePath = null;
@@ -258,6 +276,30 @@ class _StepDetailScreenState extends ConsumerState<StepDetailScreen> {
       if (mounted) {
         setState(() => _isImportingVideo = false);
       }
+    }
+  }
+
+  Future<void> _renameVideo(StepVideo video) async {
+    final currentName = video.originalName?.trim().isNotEmpty == true
+        ? video.originalName!.trim()
+        : defaultVideoDisplayName();
+    final newName = await showVideoNameDialog(
+      context: context,
+      title: 'Zmień nazwę nagrania',
+      confirmLabel: 'Zapisz',
+      initialValue: currentName,
+    );
+    if (newName == null || newName == currentName || !mounted) return;
+
+    try {
+      await ref
+          .read(stepsRepositoryProvider)
+          .renameVideo(videoId: video.id, name: newName);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Nie udało się zmienić nazwy nagrania: $error')),
+      );
     }
   }
 
@@ -784,6 +826,11 @@ class _StepDetailScreenState extends ConsumerState<StepDetailScreen> {
                       ),
                     ],
                   ),
+                ),
+                IconButton(
+                  tooltip: 'Zmień nazwę nagrania',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => _renameVideo(video),
                 ),
                 IconButton(
                   tooltip: 'Usuń wideo',

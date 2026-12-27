@@ -233,6 +233,30 @@ class StepsRepository {
     });
   }
 
+  /// Renames a stored video attachment's display name.
+  Future<StepVideo> renameVideo({
+    required int videoId,
+    required String name,
+  }) async {
+    final trimmedName = _requireNonEmptyName(name);
+    return _db.transaction(() async {
+      final existing = await (_db.select(
+        _db.stepVideos,
+      )..where((t) => t.id.equals(videoId))).getSingleOrNull();
+      if (existing == null) {
+        throw StateError('Step video with id $videoId was not found.');
+      }
+
+      final rows =
+          await (_db.update(
+            _db.stepVideos,
+          )..where((t) => t.id.equals(videoId))).writeReturning(
+            StepVideosCompanion(originalName: Value(trimmedName)),
+          );
+      return rows.single;
+    });
+  }
+
   /// Deletes the video record and returns its relative path so the caller can
   /// remove the physical file after commit.
   Future<String?> deleteVideo(int videoId) async {

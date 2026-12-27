@@ -51,6 +51,7 @@ class _ParsedBackup {
     required this.danceSteps,
     required this.stepVideos,
     required this.choreographies,
+    required this.choreographyVideos,
     required this.choreographySteps,
     required this.kttMonths,
     required this.appSettings,
@@ -62,6 +63,7 @@ class _ParsedBackup {
   final List<DanceStep> danceSteps;
   final List<StepVideo> stepVideos;
   final List<Choreography> choreographies;
+  final List<ChoreographyVideo> choreographyVideos;
   final List<ChoreographyStep> choreographySteps;
   final List<KttMonth> kttMonths;
   final List<AppSetting> appSettings;
@@ -71,7 +73,7 @@ class _ParsedBackup {
 class BackupService {
   BackupService(this._db, this._videoStorage);
 
-  static const int formatVersion = 1;
+  static const int formatVersion = 2;
   static const String appIdentifier = 'want2dance';
   static const String manifestFileName = 'backup.json';
   static const String _seedFlagKey = 'initial_steps_seeded_v1';
@@ -87,6 +89,7 @@ class BackupService {
       final danceSteps = await _db.select(_db.danceSteps).get();
       final stepVideos = await _db.select(_db.stepVideos).get();
       final choreographies = await _db.select(_db.choreographies).get();
+      final choreographyVideos = await _db.select(_db.choreographyVideos).get();
       final choreographySteps = await _db.select(_db.choreographySteps).get();
       final kttMonths = await _db.select(_db.kttMonths).get();
       final appSettings = await _db.select(_db.appSettings).get();
@@ -94,6 +97,7 @@ class BackupService {
         danceSteps: danceSteps,
         stepVideos: stepVideos,
         choreographies: choreographies,
+        choreographyVideos: choreographyVideos,
         choreographySteps: choreographySteps,
         kttMonths: kttMonths,
         appSettings: appSettings,
@@ -146,11 +150,28 @@ class BackupService {
                 'category': c.category.name,
                 'danceStyle': c.danceStyle.name,
                 'sortOrder': c.sortOrder,
+                'notesJson': c.notesJson,
+                'notesPlainText': c.notesPlainText,
                 'createdAt': c.createdAt,
                 'updatedAt': c.updatedAt,
               },
             )
             .toList(),
+        'choreographyVideos': includeVideos
+            ? snapshot.choreographyVideos
+                  .map(
+                    (v) => {
+                      'id': v.id,
+                      'choreographyId': v.choreographyId,
+                      'relativePath': v.relativePath,
+                      'originalName': v.originalName,
+                      'durationMs': v.durationMs,
+                      'sizeBytes': v.sizeBytes,
+                      'createdAt': v.createdAt,
+                    },
+                  )
+                  .toList()
+            : <Map<String, dynamic>>[],
         'choreographySteps': snapshot.choreographySteps
             .map(
               (cs) => {
@@ -187,8 +208,12 @@ class BackupService {
     );
 
     if (includeVideos) {
-      for (final video in snapshot.stepVideos) {
-        final safePath = _normalizeSafeVideoPath(video.relativePath);
+      final allPaths = <String>{
+        ...snapshot.stepVideos.map((v) => v.relativePath),
+        ...snapshot.choreographyVideos.map((v) => v.relativePath),
+      };
+      for (final rawPath in allPaths) {
+        final safePath = _normalizeSafeVideoPath(rawPath);
         if (safePath == null) continue;
 
         final file = await _videoStorage.resolveFile(safePath);
@@ -228,6 +253,13 @@ class BackupService {
           missingVideos++;
         }
       }
+      for (final video in parsed.choreographyVideos) {
+        if (parsed.archiveVideoEntries.containsKey(video.relativePath)) {
+          availableVideos++;
+        } else {
+          missingVideos++;
+        }
+      }
     }
 
     return BackupPreview(
@@ -245,6 +277,7 @@ class BackupService {
     final parsed = await _readAndValidateZip(zipFile);
 
     final videosToInsert = <StepVideo>[];
+    final choreoVideosToInsert = <ChoreographyVideo>[];
     final validRelativePaths = <String>{};
     var skippedVideoCount = 0;
 
@@ -265,10 +298,27 @@ class BackupService {
         videosToInsert.add(video);
         validRelativePaths.add(video.relativePath);
       }
+      for (final video in parsed.choreographyVideos) {
+        final entry = parsed.archiveVideoEntries[video.relativePath];
+        if (entry == null) {
+          skippedVideoCount++;
+          continue;
+        }
+
+        final targetFile = await _videoStorage.resolveFile(video.relativePath);
+        if (!await targetFile.parent.exists()) {
+          await targetFile.parent.create(recursive: true);
+        }
+        await targetFile.writeAsBytes(entry.content as List<int>, flush: true);
+
+        choreoVideosToInsert.add(video);
+        validRelativePaths.add(video.relativePath);
+      }
     }
 
     await _db.transaction(() async {
       await _db.delete(_db.choreographySteps).go();
+      await _db.delete(_db.choreographyVideos).go();
       await _db.delete(_db.stepVideos).go();
       await _db.delete(_db.choreographies).go();
       await _db.delete(_db.danceSteps).go();
@@ -284,6 +334,9 @@ class BackupService {
         }
         if (parsed.choreographies.isNotEmpty) {
           batch.insertAll(_db.choreographies, parsed.choreographies);
+        }
+        if (choreoVideosToInsert.isNotEmpty) {
+          batch.insertAll(_db.choreographyVideos, choreoVideosToInsert);
         }
         if (parsed.choreographySteps.isNotEmpty) {
           batch.insertAll(_db.choreographySteps, parsed.choreographySteps);
@@ -310,7 +363,7 @@ class BackupService {
       stepCount: parsed.danceSteps.length,
       choreographyCount: parsed.choreographies.length,
       kttMonthCount: parsed.kttMonths.length,
-      restoredVideoCount: videosToInsert.length,
+      restoredVideoCount: videosToInsert.length + choreoVideosToInsert.length,
       skippedVideoCount: skippedVideoCount,
     );
   }
@@ -406,6 +459,12 @@ class BackupService {
     final stepVideos = includesVideos
         ? _parseStepVideos(data['stepVideos'], validStepIds: stepIds)
         : <StepVideo>[];
+    final choreographyVideos = includesVideos
+        ? _parseChoreographyVideos(
+            data['choreographyVideos'],
+            validChoreoIds: choreoIds,
+          )
+        : <ChoreographyVideo>[];
 
     final kttMonths = _parseKttMonths(data['kttMonths']);
     final appSettings = _parseAppSettings(data['appSettings']);
@@ -416,6 +475,7 @@ class BackupService {
       danceSteps: danceSteps,
       stepVideos: stepVideos,
       choreographies: choreographies,
+      choreographyVideos: choreographyVideos,
       choreographySteps: choreographySteps,
       kttMonths: kttMonths,
       appSettings: appSettings,
@@ -484,6 +544,8 @@ class BackupService {
         category: category,
         danceStyle: style,
         sortOrder: map['sortOrder'] is int ? map['sortOrder'] as int : 0,
+        notesJson: map['notesJson'] as String? ?? '[{"insert":"\\n"}]',
+        notesPlainText: map['notesPlainText'] as String? ?? '',
         createdAt: _requireInt(map, 'createdAt'),
         updatedAt: _requireInt(map, 'updatedAt'),
       );
@@ -516,6 +578,46 @@ class BackupService {
         choreographyId: choreoId,
         stepId: stepId,
         position: _requireInt(map, 'position'),
+      );
+    }).toList();
+  }
+
+  List<ChoreographyVideo> _parseChoreographyVideos(
+    dynamic raw, {
+    required Set<int> validChoreoIds,
+  }) {
+    if (raw == null) return <ChoreographyVideo>[];
+    final list = _requireList(raw, 'choreographyVideos');
+    final seenIds = <int>{};
+    final seenPaths = <String>{};
+    return list.map((item) {
+      final map = _requireMap(item, 'choreographyVideos');
+      final id = _requireInt(map, 'id');
+      if (!seenIds.add(id)) {
+        throw FormatException('Duplikat ID wideo choreografii: $id.');
+      }
+      final choreographyId = _requireInt(map, 'choreographyId');
+      if (!validChoreoIds.contains(choreographyId)) {
+        throw const FormatException(
+          'Niespójne powiązanie pliku wideo z choreografią w kopii.',
+        );
+      }
+      final safePath = _normalizeSafeVideoPath(
+        _requireString(map, 'relativePath'),
+      );
+      if (safePath == null || !seenPaths.add(safePath)) {
+        throw const FormatException(
+          'Nieprawidłowa ścieżka pliku wideo choreografii w kopii.',
+        );
+      }
+      return ChoreographyVideo(
+        id: id,
+        choreographyId: choreographyId,
+        relativePath: safePath,
+        originalName: map['originalName'] as String?,
+        durationMs: map['durationMs'] as int?,
+        sizeBytes: map['sizeBytes'] as int?,
+        createdAt: _requireInt(map, 'createdAt'),
       );
     }).toList();
   }

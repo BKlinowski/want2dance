@@ -10,6 +10,7 @@ import 'package:want2dance/core/widgets/confirm_dialog.dart';
 import 'package:want2dance/core/widgets/empty_state.dart';
 import 'package:want2dance/features/choreo/data/choreo_repository.dart';
 import 'package:want2dance/features/choreo/presentation/choreo_list_screen.dart';
+import 'package:want2dance/features/choreo/presentation/widgets/choreo_notes_and_videos_tab.dart';
 import 'package:want2dance/features/choreo/state/choreo_providers.dart';
 
 class ChoreoEditorScreen extends ConsumerStatefulWidget {
@@ -21,8 +22,52 @@ class ChoreoEditorScreen extends ConsumerStatefulWidget {
   ConsumerState<ChoreoEditorScreen> createState() => _ChoreoEditorScreenState();
 }
 
-class _ChoreoEditorScreenState extends ConsumerState<ChoreoEditorScreen> {
+class _ChoreoEditorScreenState extends ConsumerState<ChoreoEditorScreen>
+    with SingleTickerProviderStateMixin {
+  final GlobalKey<ChoreoNotesAndVideosTabState> _notesTabKey =
+      GlobalKey<ChoreoNotesAndVideosTabState>();
+  late final TabController _tabController;
   List<ChoreographyStepEntry>? _optimisticEntries;
+  bool _hasUnsavedNotes = false;
+  bool _isAllowingPop = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handlePopAttempt() async {
+    final notesState = _notesTabKey.currentState;
+    if (_hasUnsavedNotes && notesState != null) {
+      final saved = await notesState.saveNotes(showFeedback: false);
+      if (!mounted) return;
+      if (!saved) {
+        final discard = await showConfirmDialog(
+          context: context,
+          title: 'Nie udało się zapisać notatek',
+          message: 'Czy na pewno chcesz wyjść bez zapisywania zmian?',
+          confirmLabel: 'Wyjdź',
+        );
+        if (!discard || !mounted) return;
+      }
+    }
+    setState(() => _isAllowingPop = true);
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/choreo');
+    }
+  }
 
   List<ChoreographyStepEntry> _effectiveEntries(
     List<ChoreographyStepEntry> incoming,
@@ -102,10 +147,18 @@ class _ChoreoEditorScreenState extends ConsumerState<ChoreoEditorScreen> {
     }
 
     try {
-      await ref.read(choreoRepositoryProvider).deleteChoreography(choreo.id);
+      final videoPaths = await ref
+          .read(choreoRepositoryProvider)
+          .deleteChoreography(choreo.id);
+      if (videoPaths.isNotEmpty) {
+        await ref
+            .read(videoStorageServiceProvider)
+            .deleteVideoFiles(videoPaths);
+      }
       if (!mounted) {
         return;
       }
+      setState(() => _isAllowingPop = true);
       if (context.canPop()) {
         context.pop();
       } else {
@@ -253,106 +306,147 @@ class _ChoreoEditorScreenState extends ConsumerState<ChoreoEditorScreen> {
             : '${choreo.danceStyle.displayName} · ${formatChoreoStepCount(stepCount)}';
         final accentColor = choreo.danceStyle.danceCategory.accentColor;
 
-        return Scaffold(
-          appBar: AppBar(
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(choreo.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.normal,
+        return PopScope(
+          canPop: _isAllowingPop || !_hasUnsavedNotes,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) {
+              _handlePopAttempt();
+            }
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    choreo.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.normal,
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                IconButton(
+                  tooltip: 'Zmień nazwę',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => _renameChoreography(choreo),
+                ),
+                IconButton(
+                  tooltip: 'Usuń choreografię',
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  onPressed: () => _deleteChoreography(choreo),
                 ),
               ],
-            ),
-            actions: [
-              IconButton(
-                tooltip: 'Zmień nazwę',
-                icon: const Icon(Icons.edit_outlined),
-                onPressed: () => _renameChoreography(choreo),
+              bottom: TabBar(
+                controller: _tabController,
+                tabs: [
+                  const Tab(
+                    icon: Icon(Icons.format_list_numbered_rounded, size: 20),
+                    text: 'Kroki',
+                  ),
+                  Tab(
+                    icon: const Icon(Icons.video_library_outlined, size: 20),
+                    text: _hasUnsavedNotes
+                        ? 'Notatki i wideo*'
+                        : 'Notatki i wideo',
+                  ),
+                ],
               ),
-              IconButton(
-                tooltip: 'Usuń choreografię',
-                icon: const Icon(Icons.delete_outline_rounded),
-                onPressed: () => _deleteChoreography(choreo),
-              ),
-            ],
-          ),
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: () => _openAddStepSheet(choreo),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Dodaj krok'),
-          ),
-          body: stepsAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (_, _) => const EmptyState(
-              icon: Icons.error_outline_rounded,
-              title: 'Błąd wczytywania',
-              message: 'Nie udało się pobrać kroków choreografii.',
             ),
-            data: (incoming) {
-              final entries = _effectiveEntries(incoming);
-              if (entries.isEmpty) {
-                return EmptyState(
-                  icon: Icons.directions_walk_rounded,
-                  title: 'Brak kroków w choreografii',
-                  message:
-                      'Dodaj kroki z katalogu ${choreo.danceStyle.displayName}, '
-                      'aby ułożyć kolejność.',
-                  action: FilledButton.icon(
+            floatingActionButton: _tabController.index == 0
+                ? FloatingActionButton.extended(
                     onPressed: () => _openAddStepSheet(choreo),
                     icon: const Icon(Icons.add_rounded),
                     label: const Text('Dodaj krok'),
+                  )
+                : null,
+            body: TabBarView(
+              controller: _tabController,
+              children: [
+                stepsAsync.when(
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (_, _) => const EmptyState(
+                    icon: Icons.error_outline_rounded,
+                    title: 'Błąd wczytywania',
+                    message: 'Nie udało się pobrać kroków choreografii.',
                   ),
-                );
-              }
-
-              return ReorderableListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-                buildDefaultDragHandles: false,
-                itemCount: entries.length,
-                onReorder: (oldIndex, newIndex) =>
-                    _onReorder(entries, oldIndex, newIndex),
-                proxyDecorator: (child, index, animation) {
-                  return AnimatedBuilder(
-                    animation: animation,
-                    builder: (context, child) {
-                      final t = Curves.easeInOut.transform(animation.value);
-                      final elevation = lerpDouble(0, 8, t) ?? 0;
-                      return Material(
-                        color: Colors.transparent,
-                        elevation: elevation,
-                        borderRadius: BorderRadius.circular(16),
-                        child: child,
+                  data: (incoming) {
+                    final entries = _effectiveEntries(incoming);
+                    if (entries.isEmpty) {
+                      return EmptyState(
+                        icon: Icons.directions_walk_rounded,
+                        title: 'Brak kroków w choreografii',
+                        message:
+                            'Dodaj kroki z katalogu ${choreo.danceStyle.displayName}, '
+                            'aby ułożyć kolejność.',
                       );
-                    },
-                    child: child,
-                  );
-                },
-                itemBuilder: (context, index) {
-                  final entry = entries[index];
-                  return Padding(
-                    // Keyed by occurrence entryId so duplicate steps reorder cleanly.
-                    key: ValueKey(entry.entryId),
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: _ChoreoStepTile(
-                      entry: entry,
-                      displayIndex: index + 1,
-                      reorderIndex: index,
-                      accentColor: accentColor,
-                      onTap: () =>
-                          context.push('/steps/detail/${entry.step.id}'),
-                      onRemove: () => _removeStepEntry(entry),
-                    ),
-                  );
-                },
-              );
-            },
+                    }
+
+                    return ReorderableListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                      buildDefaultDragHandles: false,
+                      itemCount: entries.length,
+                      onReorder: (oldIndex, newIndex) =>
+                          _onReorder(entries, oldIndex, newIndex),
+                      proxyDecorator: (child, index, animation) {
+                        return AnimatedBuilder(
+                          animation: animation,
+                          builder: (context, child) {
+                            final t = Curves.easeInOut.transform(
+                              animation.value,
+                            );
+                            final elevation = lerpDouble(0, 8, t) ?? 0;
+                            return Material(
+                              color: Colors.transparent,
+                              elevation: elevation,
+                              borderRadius: BorderRadius.circular(16),
+                              child: child,
+                            );
+                          },
+                          child: child,
+                        );
+                      },
+                      itemBuilder: (context, index) {
+                        final entry = entries[index];
+                        return Padding(
+                          // Keyed by occurrence entryId so duplicate steps reorder cleanly.
+                          key: ValueKey(entry.entryId),
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: _ChoreoStepTile(
+                            entry: entry,
+                            displayIndex: index + 1,
+                            reorderIndex: index,
+                            accentColor: accentColor,
+                            onTap: () =>
+                                context.push('/steps/detail/${entry.step.id}'),
+                            onRemove: () => _removeStepEntry(entry),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+                ChoreoNotesAndVideosTab(
+                  key: _notesTabKey,
+                  choreography: choreo,
+                  onDirtyChanged: (dirty) {
+                    if (mounted && _hasUnsavedNotes != dirty) {
+                      setState(() => _hasUnsavedNotes = dirty);
+                    }
+                  },
+                ),
+              ],
+            ),
           ),
         );
       },

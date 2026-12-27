@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:chewie/chewie.dart';
@@ -31,10 +32,14 @@ class _StepVideoPlayerState extends State<StepVideoPlayer> {
   VideoPlayerController? _videoController;
   ChewieController? _chewieController;
   int _initRequestId = 0;
+  int _speedRequestId = 0;
   bool _isLoading = true;
   bool _fileMissing = false;
+  bool _wasPlaying = false;
+  bool _isApplyingSpeed = false;
   String? _errorMessage;
   double _currentSpeed = 1.0;
+  double _desiredSpeed = 1.0;
 
   @override
   void initState() {
@@ -72,8 +77,26 @@ class _StepVideoPlayerState extends State<StepVideoPlayer> {
   void _onVideoValueChanged() {
     final controller = _videoController;
     if (controller == null || !mounted) return;
-    final speed = controller.value.playbackSpeed;
-    if (speed != _currentSpeed) {
+    final value = controller.value;
+    final isPlaying = value.isPlaying;
+    final startedPlaying = isPlaying && !_wasPlaying;
+    _wasPlaying = isPlaying;
+
+    // On iOS AVPlayer, calling setPlaybackSpeed before playback settles can
+    // be ignored until play transitions to active; re-apply desired speed.
+    if (startedPlaying &&
+        Platform.isIOS &&
+        (_desiredSpeed - 1.0).abs() > 0.01 &&
+        (value.playbackSpeed - _desiredSpeed).abs() > 0.01) {
+      unawaited(_applySpeedWithIosWorkaround(controller, _desiredSpeed));
+      return;
+    }
+
+    if (_isApplyingSpeed) return;
+
+    final speed = value.playbackSpeed;
+    if ((speed - _currentSpeed).abs() > 0.01) {
+      _desiredSpeed = speed;
       setState(() => _currentSpeed = speed);
     }
   }
@@ -86,6 +109,8 @@ class _StepVideoPlayerState extends State<StepVideoPlayer> {
         _fileMissing = false;
         _errorMessage = null;
         _currentSpeed = 1.0;
+        _desiredSpeed = 1.0;
+        _wasPlaying = false;
       });
     }
 
@@ -157,9 +182,48 @@ class _StepVideoPlayerState extends State<StepVideoPlayer> {
   Future<void> _setSpeed(double speed) async {
     final controller = _videoController;
     if (controller == null) return;
-    await controller.setPlaybackSpeed(speed);
+    final previousSpeed = _desiredSpeed;
+    _desiredSpeed = speed;
     if (mounted) {
       setState(() => _currentSpeed = speed);
+    }
+    await _applySpeedWithIosWorkaround(
+      controller,
+      speed,
+      previousSpeed: previousSpeed,
+    );
+  }
+
+  Future<void> _applySpeedWithIosWorkaround(
+    VideoPlayerController controller,
+    double speed, {
+    double? previousSpeed,
+  }) async {
+    final requestId = ++_speedRequestId;
+    final prev = previousSpeed ?? controller.value.playbackSpeed;
+    _isApplyingSpeed = true;
+
+    try {
+      // On iOS AVPlayer, jumping straight from >= 1.0x to <= 0.5x on first tap
+      // can silently stay at 1.0x until primed through an intermediate rate.
+      if (Platform.isIOS && prev >= 0.99 && speed <= 0.5) {
+        await controller.setPlaybackSpeed(0.75);
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        if (!mounted ||
+            requestId != _speedRequestId ||
+            controller != _videoController) {
+          return;
+        }
+      }
+
+      await controller.setPlaybackSpeed(speed);
+      if (mounted && requestId == _speedRequestId) {
+        setState(() => _currentSpeed = speed);
+      }
+    } finally {
+      if (requestId == _speedRequestId) {
+        _isApplyingSpeed = false;
+      }
     }
   }
 

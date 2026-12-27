@@ -91,8 +91,138 @@ class ChoreoRepository {
     });
   }
 
-  Future<void> deleteChoreography(int id) async {
-    await (_db.delete(_db.choreographies)..where((t) => t.id.equals(id))).go();
+  Future<Choreography> updateChoreographyNotes({
+    required int id,
+    required String notesJson,
+    required String notesPlainText,
+  }) async {
+    return _db.transaction(() async {
+      await _requireChoreography(id);
+
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final rows =
+          await (_db.update(
+            _db.choreographies,
+          )..where((t) => t.id.equals(id))).writeReturning(
+            ChoreographiesCompanion(
+              notesJson: Value(notesJson),
+              notesPlainText: Value(notesPlainText),
+              updatedAt: Value(now),
+            ),
+          );
+      return rows.single;
+    });
+  }
+
+  /// Deletes the choreography inside a transaction (cascading
+  /// `choreography_steps` and `choreography_videos`) and returns the removed
+  /// video relative paths so the caller can delete physical files after commit.
+  Future<List<String>> deleteChoreography(int id) async {
+    return _db.transaction(() async {
+      final videos = await (_db.select(
+        _db.choreographyVideos,
+      )..where((t) => t.choreographyId.equals(id))).get();
+      final relativePaths = videos.map((video) => video.relativePath).toList();
+
+      await (_db.delete(
+        _db.choreographies,
+      )..where((t) => t.id.equals(id))).go();
+      return relativePaths;
+    });
+  }
+
+  Stream<List<ChoreographyVideo>> watchVideosForChoreography(
+    int choreographyId,
+  ) {
+    final query = _db.select(_db.choreographyVideos)
+      ..where((t) => t.choreographyId.equals(choreographyId))
+      ..orderBy([
+        (t) => OrderingTerm.desc(t.createdAt),
+        (t) => OrderingTerm.desc(t.id),
+      ]);
+    return query.watch();
+  }
+
+  Future<ChoreographyVideo> addVideo({
+    required int choreographyId,
+    required String relativePath,
+    String? originalName,
+    int? durationMs,
+    int? sizeBytes,
+  }) async {
+    final trimmedPath = relativePath.trim();
+    if (trimmedPath.isEmpty) {
+      throw ArgumentError.value(
+        relativePath,
+        'relativePath',
+        'Must not be empty.',
+      );
+    }
+
+    return _db.transaction(() async {
+      await _requireChoreography(choreographyId);
+
+      final now = DateTime.now().millisecondsSinceEpoch;
+      return _db
+          .into(_db.choreographyVideos)
+          .insertReturning(
+            ChoreographyVideosCompanion.insert(
+              choreographyId: choreographyId,
+              relativePath: trimmedPath,
+              originalName: Value(originalName),
+              durationMs: Value(durationMs),
+              sizeBytes: Value(sizeBytes),
+              createdAt: now,
+            ),
+          );
+    });
+  }
+
+  /// Renames a stored choreography video attachment's display name.
+  Future<ChoreographyVideo> renameVideo({
+    required int videoId,
+    required String name,
+  }) async {
+    final trimmedName = _requireNonEmptyName(name);
+    return _db.transaction(() async {
+      final existing = await (_db.select(
+        _db.choreographyVideos,
+      )..where((t) => t.id.equals(videoId))).getSingleOrNull();
+      if (existing == null) {
+        throw StateError('Choreography video with id $videoId was not found.');
+      }
+
+      final rows =
+          await (_db.update(
+            _db.choreographyVideos,
+          )..where((t) => t.id.equals(videoId))).writeReturning(
+            ChoreographyVideosCompanion(originalName: Value(trimmedName)),
+          );
+      return rows.single;
+    });
+  }
+
+  /// Deletes the video record and returns its relative path so the caller can
+  /// remove the physical file after commit.
+  Future<String?> deleteVideo(int videoId) async {
+    return _db.transaction(() async {
+      final existing = await (_db.select(
+        _db.choreographyVideos,
+      )..where((t) => t.id.equals(videoId))).getSingleOrNull();
+      if (existing == null) {
+        return null;
+      }
+
+      await (_db.delete(
+        _db.choreographyVideos,
+      )..where((t) => t.id.equals(videoId))).go();
+      return existing.relativePath;
+    });
+  }
+
+  Future<Set<String>> getAllVideoRelativePaths() async {
+    final rows = await _db.select(_db.choreographyVideos).get();
+    return rows.map((row) => row.relativePath).toSet();
   }
 
   Future<void> reorderChoreographies(List<int> orderedIds) async {

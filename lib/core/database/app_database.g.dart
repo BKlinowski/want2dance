@@ -1142,6 +1142,30 @@ class $ChoreographiesTable extends Choreographies
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _notesJsonMeta = const VerificationMeta(
+    'notesJson',
+  );
+  @override
+  late final GeneratedColumn<String> notesJson = GeneratedColumn<String>(
+    'notes_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(defaultStepNotesJson),
+  );
+  static const VerificationMeta _notesPlainTextMeta = const VerificationMeta(
+    'notesPlainText',
+  );
+  @override
+  late final GeneratedColumn<String> notesPlainText = GeneratedColumn<String>(
+    'notes_plain_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1171,6 +1195,8 @@ class $ChoreographiesTable extends Choreographies
     category,
     danceStyle,
     sortOrder,
+    notesJson,
+    notesPlainText,
     createdAt,
     updatedAt,
   ];
@@ -1201,6 +1227,21 @@ class $ChoreographiesTable extends Choreographies
       context.handle(
         _sortOrderMeta,
         sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('notes_json')) {
+      context.handle(
+        _notesJsonMeta,
+        notesJson.isAcceptableOrUnknown(data['notes_json']!, _notesJsonMeta),
+      );
+    }
+    if (data.containsKey('notes_plain_text')) {
+      context.handle(
+        _notesPlainTextMeta,
+        notesPlainText.isAcceptableOrUnknown(
+          data['notes_plain_text']!,
+          _notesPlainTextMeta,
+        ),
       );
     }
     if (data.containsKey('created_at')) {
@@ -1252,6 +1293,14 @@ class $ChoreographiesTable extends Choreographies
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
       )!,
+      notesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes_json'],
+      )!,
+      notesPlainText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes_plain_text'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
@@ -1280,6 +1329,8 @@ class Choreography extends DataClass implements Insertable<Choreography> {
   final DanceCategory category;
   final DanceStyle danceStyle;
   final int sortOrder;
+  final String notesJson;
+  final String notesPlainText;
   final int createdAt;
   final int updatedAt;
   const Choreography({
@@ -1288,6 +1339,8 @@ class Choreography extends DataClass implements Insertable<Choreography> {
     required this.category,
     required this.danceStyle,
     required this.sortOrder,
+    required this.notesJson,
+    required this.notesPlainText,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -1307,6 +1360,8 @@ class Choreography extends DataClass implements Insertable<Choreography> {
       );
     }
     map['sort_order'] = Variable<int>(sortOrder);
+    map['notes_json'] = Variable<String>(notesJson);
+    map['notes_plain_text'] = Variable<String>(notesPlainText);
     map['created_at'] = Variable<int>(createdAt);
     map['updated_at'] = Variable<int>(updatedAt);
     return map;
@@ -1319,6 +1374,8 @@ class Choreography extends DataClass implements Insertable<Choreography> {
       category: Value(category),
       danceStyle: Value(danceStyle),
       sortOrder: Value(sortOrder),
+      notesJson: Value(notesJson),
+      notesPlainText: Value(notesPlainText),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -1339,6 +1396,8 @@ class Choreography extends DataClass implements Insertable<Choreography> {
         serializer.fromJson<String>(json['danceStyle']),
       ),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      notesJson: serializer.fromJson<String>(json['notesJson']),
+      notesPlainText: serializer.fromJson<String>(json['notesPlainText']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
@@ -1356,6 +1415,8 @@ class Choreography extends DataClass implements Insertable<Choreography> {
         $ChoreographiesTable.$converterdanceStyle.toJson(danceStyle),
       ),
       'sortOrder': serializer.toJson<int>(sortOrder),
+      'notesJson': serializer.toJson<String>(notesJson),
+      'notesPlainText': serializer.toJson<String>(notesPlainText),
       'createdAt': serializer.toJson<int>(createdAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
     };
@@ -1367,6 +1428,8 @@ class Choreography extends DataClass implements Insertable<Choreography> {
     DanceCategory? category,
     DanceStyle? danceStyle,
     int? sortOrder,
+    String? notesJson,
+    String? notesPlainText,
     int? createdAt,
     int? updatedAt,
   }) => Choreography(
@@ -1375,6 +1438,8 @@ class Choreography extends DataClass implements Insertable<Choreography> {
     category: category ?? this.category,
     danceStyle: danceStyle ?? this.danceStyle,
     sortOrder: sortOrder ?? this.sortOrder,
+    notesJson: notesJson ?? this.notesJson,
+    notesPlainText: notesPlainText ?? this.notesPlainText,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -1387,6 +1452,10 @@ class Choreography extends DataClass implements Insertable<Choreography> {
           ? data.danceStyle.value
           : this.danceStyle,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      notesJson: data.notesJson.present ? data.notesJson.value : this.notesJson,
+      notesPlainText: data.notesPlainText.present
+          ? data.notesPlainText.value
+          : this.notesPlainText,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -1400,6 +1469,8 @@ class Choreography extends DataClass implements Insertable<Choreography> {
           ..write('category: $category, ')
           ..write('danceStyle: $danceStyle, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('notesJson: $notesJson, ')
+          ..write('notesPlainText: $notesPlainText, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -1413,6 +1484,8 @@ class Choreography extends DataClass implements Insertable<Choreography> {
     category,
     danceStyle,
     sortOrder,
+    notesJson,
+    notesPlainText,
     createdAt,
     updatedAt,
   );
@@ -1425,6 +1498,8 @@ class Choreography extends DataClass implements Insertable<Choreography> {
           other.category == this.category &&
           other.danceStyle == this.danceStyle &&
           other.sortOrder == this.sortOrder &&
+          other.notesJson == this.notesJson &&
+          other.notesPlainText == this.notesPlainText &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -1435,6 +1510,8 @@ class ChoreographiesCompanion extends UpdateCompanion<Choreography> {
   final Value<DanceCategory> category;
   final Value<DanceStyle> danceStyle;
   final Value<int> sortOrder;
+  final Value<String> notesJson;
+  final Value<String> notesPlainText;
   final Value<int> createdAt;
   final Value<int> updatedAt;
   const ChoreographiesCompanion({
@@ -1443,6 +1520,8 @@ class ChoreographiesCompanion extends UpdateCompanion<Choreography> {
     this.category = const Value.absent(),
     this.danceStyle = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.notesJson = const Value.absent(),
+    this.notesPlainText = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -1452,6 +1531,8 @@ class ChoreographiesCompanion extends UpdateCompanion<Choreography> {
     required DanceCategory category,
     required DanceStyle danceStyle,
     this.sortOrder = const Value.absent(),
+    this.notesJson = const Value.absent(),
+    this.notesPlainText = const Value.absent(),
     required int createdAt,
     required int updatedAt,
   }) : name = Value(name),
@@ -1465,6 +1546,8 @@ class ChoreographiesCompanion extends UpdateCompanion<Choreography> {
     Expression<String>? category,
     Expression<String>? danceStyle,
     Expression<int>? sortOrder,
+    Expression<String>? notesJson,
+    Expression<String>? notesPlainText,
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
   }) {
@@ -1474,6 +1557,8 @@ class ChoreographiesCompanion extends UpdateCompanion<Choreography> {
       if (category != null) 'category': category,
       if (danceStyle != null) 'dance_style': danceStyle,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (notesJson != null) 'notes_json': notesJson,
+      if (notesPlainText != null) 'notes_plain_text': notesPlainText,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -1485,6 +1570,8 @@ class ChoreographiesCompanion extends UpdateCompanion<Choreography> {
     Value<DanceCategory>? category,
     Value<DanceStyle>? danceStyle,
     Value<int>? sortOrder,
+    Value<String>? notesJson,
+    Value<String>? notesPlainText,
     Value<int>? createdAt,
     Value<int>? updatedAt,
   }) {
@@ -1494,6 +1581,8 @@ class ChoreographiesCompanion extends UpdateCompanion<Choreography> {
       category: category ?? this.category,
       danceStyle: danceStyle ?? this.danceStyle,
       sortOrder: sortOrder ?? this.sortOrder,
+      notesJson: notesJson ?? this.notesJson,
+      notesPlainText: notesPlainText ?? this.notesPlainText,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -1521,6 +1610,12 @@ class ChoreographiesCompanion extends UpdateCompanion<Choreography> {
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
+    if (notesJson.present) {
+      map['notes_json'] = Variable<String>(notesJson.value);
+    }
+    if (notesPlainText.present) {
+      map['notes_plain_text'] = Variable<String>(notesPlainText.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
@@ -1538,8 +1633,489 @@ class ChoreographiesCompanion extends UpdateCompanion<Choreography> {
           ..write('category: $category, ')
           ..write('danceStyle: $danceStyle, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('notesJson: $notesJson, ')
+          ..write('notesPlainText: $notesPlainText, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ChoreographyVideosTable extends ChoreographyVideos
+    with TableInfo<$ChoreographyVideosTable, ChoreographyVideo> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ChoreographyVideosTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _choreographyIdMeta = const VerificationMeta(
+    'choreographyId',
+  );
+  @override
+  late final GeneratedColumn<int> choreographyId = GeneratedColumn<int>(
+    'choreography_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES choreographies (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _relativePathMeta = const VerificationMeta(
+    'relativePath',
+  );
+  @override
+  late final GeneratedColumn<String> relativePath = GeneratedColumn<String>(
+    'relative_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _originalNameMeta = const VerificationMeta(
+    'originalName',
+  );
+  @override
+  late final GeneratedColumn<String> originalName = GeneratedColumn<String>(
+    'original_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _durationMsMeta = const VerificationMeta(
+    'durationMs',
+  );
+  @override
+  late final GeneratedColumn<int> durationMs = GeneratedColumn<int>(
+    'duration_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sizeBytesMeta = const VerificationMeta(
+    'sizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> sizeBytes = GeneratedColumn<int>(
+    'size_bytes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    choreographyId,
+    relativePath,
+    originalName,
+    durationMs,
+    sizeBytes,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'choreography_videos';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ChoreographyVideo> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('choreography_id')) {
+      context.handle(
+        _choreographyIdMeta,
+        choreographyId.isAcceptableOrUnknown(
+          data['choreography_id']!,
+          _choreographyIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_choreographyIdMeta);
+    }
+    if (data.containsKey('relative_path')) {
+      context.handle(
+        _relativePathMeta,
+        relativePath.isAcceptableOrUnknown(
+          data['relative_path']!,
+          _relativePathMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_relativePathMeta);
+    }
+    if (data.containsKey('original_name')) {
+      context.handle(
+        _originalNameMeta,
+        originalName.isAcceptableOrUnknown(
+          data['original_name']!,
+          _originalNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('duration_ms')) {
+      context.handle(
+        _durationMsMeta,
+        durationMs.isAcceptableOrUnknown(data['duration_ms']!, _durationMsMeta),
+      );
+    }
+    if (data.containsKey('size_bytes')) {
+      context.handle(
+        _sizeBytesMeta,
+        sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ChoreographyVideo map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ChoreographyVideo(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      choreographyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}choreography_id'],
+      )!,
+      relativePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}relative_path'],
+      )!,
+      originalName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}original_name'],
+      ),
+      durationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_ms'],
+      ),
+      sizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size_bytes'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ChoreographyVideosTable createAlias(String alias) {
+    return $ChoreographyVideosTable(attachedDatabase, alias);
+  }
+}
+
+class ChoreographyVideo extends DataClass
+    implements Insertable<ChoreographyVideo> {
+  final int id;
+  final int choreographyId;
+  final String relativePath;
+  final String? originalName;
+  final int? durationMs;
+  final int? sizeBytes;
+  final int createdAt;
+  const ChoreographyVideo({
+    required this.id,
+    required this.choreographyId,
+    required this.relativePath,
+    this.originalName,
+    this.durationMs,
+    this.sizeBytes,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['choreography_id'] = Variable<int>(choreographyId);
+    map['relative_path'] = Variable<String>(relativePath);
+    if (!nullToAbsent || originalName != null) {
+      map['original_name'] = Variable<String>(originalName);
+    }
+    if (!nullToAbsent || durationMs != null) {
+      map['duration_ms'] = Variable<int>(durationMs);
+    }
+    if (!nullToAbsent || sizeBytes != null) {
+      map['size_bytes'] = Variable<int>(sizeBytes);
+    }
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  ChoreographyVideosCompanion toCompanion(bool nullToAbsent) {
+    return ChoreographyVideosCompanion(
+      id: Value(id),
+      choreographyId: Value(choreographyId),
+      relativePath: Value(relativePath),
+      originalName: originalName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originalName),
+      durationMs: durationMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(durationMs),
+      sizeBytes: sizeBytes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sizeBytes),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory ChoreographyVideo.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ChoreographyVideo(
+      id: serializer.fromJson<int>(json['id']),
+      choreographyId: serializer.fromJson<int>(json['choreographyId']),
+      relativePath: serializer.fromJson<String>(json['relativePath']),
+      originalName: serializer.fromJson<String?>(json['originalName']),
+      durationMs: serializer.fromJson<int?>(json['durationMs']),
+      sizeBytes: serializer.fromJson<int?>(json['sizeBytes']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'choreographyId': serializer.toJson<int>(choreographyId),
+      'relativePath': serializer.toJson<String>(relativePath),
+      'originalName': serializer.toJson<String?>(originalName),
+      'durationMs': serializer.toJson<int?>(durationMs),
+      'sizeBytes': serializer.toJson<int?>(sizeBytes),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  ChoreographyVideo copyWith({
+    int? id,
+    int? choreographyId,
+    String? relativePath,
+    Value<String?> originalName = const Value.absent(),
+    Value<int?> durationMs = const Value.absent(),
+    Value<int?> sizeBytes = const Value.absent(),
+    int? createdAt,
+  }) => ChoreographyVideo(
+    id: id ?? this.id,
+    choreographyId: choreographyId ?? this.choreographyId,
+    relativePath: relativePath ?? this.relativePath,
+    originalName: originalName.present ? originalName.value : this.originalName,
+    durationMs: durationMs.present ? durationMs.value : this.durationMs,
+    sizeBytes: sizeBytes.present ? sizeBytes.value : this.sizeBytes,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  ChoreographyVideo copyWithCompanion(ChoreographyVideosCompanion data) {
+    return ChoreographyVideo(
+      id: data.id.present ? data.id.value : this.id,
+      choreographyId: data.choreographyId.present
+          ? data.choreographyId.value
+          : this.choreographyId,
+      relativePath: data.relativePath.present
+          ? data.relativePath.value
+          : this.relativePath,
+      originalName: data.originalName.present
+          ? data.originalName.value
+          : this.originalName,
+      durationMs: data.durationMs.present
+          ? data.durationMs.value
+          : this.durationMs,
+      sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChoreographyVideo(')
+          ..write('id: $id, ')
+          ..write('choreographyId: $choreographyId, ')
+          ..write('relativePath: $relativePath, ')
+          ..write('originalName: $originalName, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    choreographyId,
+    relativePath,
+    originalName,
+    durationMs,
+    sizeBytes,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ChoreographyVideo &&
+          other.id == this.id &&
+          other.choreographyId == this.choreographyId &&
+          other.relativePath == this.relativePath &&
+          other.originalName == this.originalName &&
+          other.durationMs == this.durationMs &&
+          other.sizeBytes == this.sizeBytes &&
+          other.createdAt == this.createdAt);
+}
+
+class ChoreographyVideosCompanion extends UpdateCompanion<ChoreographyVideo> {
+  final Value<int> id;
+  final Value<int> choreographyId;
+  final Value<String> relativePath;
+  final Value<String?> originalName;
+  final Value<int?> durationMs;
+  final Value<int?> sizeBytes;
+  final Value<int> createdAt;
+  const ChoreographyVideosCompanion({
+    this.id = const Value.absent(),
+    this.choreographyId = const Value.absent(),
+    this.relativePath = const Value.absent(),
+    this.originalName = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  ChoreographyVideosCompanion.insert({
+    this.id = const Value.absent(),
+    required int choreographyId,
+    required String relativePath,
+    this.originalName = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    required int createdAt,
+  }) : choreographyId = Value(choreographyId),
+       relativePath = Value(relativePath),
+       createdAt = Value(createdAt);
+  static Insertable<ChoreographyVideo> custom({
+    Expression<int>? id,
+    Expression<int>? choreographyId,
+    Expression<String>? relativePath,
+    Expression<String>? originalName,
+    Expression<int>? durationMs,
+    Expression<int>? sizeBytes,
+    Expression<int>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (choreographyId != null) 'choreography_id': choreographyId,
+      if (relativePath != null) 'relative_path': relativePath,
+      if (originalName != null) 'original_name': originalName,
+      if (durationMs != null) 'duration_ms': durationMs,
+      if (sizeBytes != null) 'size_bytes': sizeBytes,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  ChoreographyVideosCompanion copyWith({
+    Value<int>? id,
+    Value<int>? choreographyId,
+    Value<String>? relativePath,
+    Value<String?>? originalName,
+    Value<int?>? durationMs,
+    Value<int?>? sizeBytes,
+    Value<int>? createdAt,
+  }) {
+    return ChoreographyVideosCompanion(
+      id: id ?? this.id,
+      choreographyId: choreographyId ?? this.choreographyId,
+      relativePath: relativePath ?? this.relativePath,
+      originalName: originalName ?? this.originalName,
+      durationMs: durationMs ?? this.durationMs,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (choreographyId.present) {
+      map['choreography_id'] = Variable<int>(choreographyId.value);
+    }
+    if (relativePath.present) {
+      map['relative_path'] = Variable<String>(relativePath.value);
+    }
+    if (originalName.present) {
+      map['original_name'] = Variable<String>(originalName.value);
+    }
+    if (durationMs.present) {
+      map['duration_ms'] = Variable<int>(durationMs.value);
+    }
+    if (sizeBytes.present) {
+      map['size_bytes'] = Variable<int>(sizeBytes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChoreographyVideosCompanion(')
+          ..write('id: $id, ')
+          ..write('choreographyId: $choreographyId, ')
+          ..write('relativePath: $relativePath, ')
+          ..write('originalName: $originalName, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
@@ -2528,6 +3104,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DanceStepsTable danceSteps = $DanceStepsTable(this);
   late final $StepVideosTable stepVideos = $StepVideosTable(this);
   late final $ChoreographiesTable choreographies = $ChoreographiesTable(this);
+  late final $ChoreographyVideosTable choreographyVideos =
+      $ChoreographyVideosTable(this);
   late final $ChoreographyStepsTable choreographySteps =
       $ChoreographyStepsTable(this);
   late final $KttMonthsTable kttMonths = $KttMonthsTable(this);
@@ -2543,6 +3121,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index idxChoreographiesStyleSort = Index(
     'idx_choreographies_style_sort',
     'CREATE INDEX idx_choreographies_style_sort ON choreographies (dance_style, sort_order)',
+  );
+  late final Index idxChoreographyVideosChoreoId = Index(
+    'idx_choreography_videos_choreo_id',
+    'CREATE INDEX idx_choreography_videos_choreo_id ON choreography_videos (choreography_id)',
   );
   late final Index idxChoreographyStepsChoreoPos = Index(
     'idx_choreography_steps_choreo_pos',
@@ -2560,12 +3142,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     danceSteps,
     stepVideos,
     choreographies,
+    choreographyVideos,
     choreographySteps,
     kttMonths,
     appSettings,
     idxDanceStepsStyleName,
     idxStepVideosStepId,
     idxChoreographiesStyleSort,
+    idxChoreographyVideosChoreoId,
     idxChoreographyStepsChoreoPos,
     idxChoreographyStepsStepId,
   ];
@@ -2577,6 +3161,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('step_videos', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'choreographies',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('choreography_videos', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -3461,6 +4052,8 @@ typedef $$ChoreographiesTableCreateCompanionBuilder =
       required DanceCategory category,
       required DanceStyle danceStyle,
       Value<int> sortOrder,
+      Value<String> notesJson,
+      Value<String> notesPlainText,
       required int createdAt,
       required int updatedAt,
     });
@@ -3471,6 +4064,8 @@ typedef $$ChoreographiesTableUpdateCompanionBuilder =
       Value<DanceCategory> category,
       Value<DanceStyle> danceStyle,
       Value<int> sortOrder,
+      Value<String> notesJson,
+      Value<String> notesPlainText,
       Value<int> createdAt,
       Value<int> updatedAt,
     });
@@ -3482,6 +4077,30 @@ final class $$ChoreographiesTableReferences
     super.$_table,
     super.$_typedResult,
   );
+
+  static MultiTypedResultKey<$ChoreographyVideosTable, List<ChoreographyVideo>>
+  _choreographyVideosRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.choreographyVideos,
+        aliasName: $_aliasNameGenerator(
+          db.choreographies.id,
+          db.choreographyVideos.choreographyId,
+        ),
+      );
+
+  $$ChoreographyVideosTableProcessedTableManager get choreographyVideosRefs {
+    final manager = $$ChoreographyVideosTableTableManager(
+      $_db,
+      $_db.choreographyVideos,
+    ).filter((f) => f.choreographyId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _choreographyVideosRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 
   static MultiTypedResultKey<$ChoreographyStepsTable, List<ChoreographyStep>>
   _choreographyStepsRefsTable(_$AppDatabase db) =>
@@ -3544,6 +4163,16 @@ class $$ChoreographiesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get notesJson => $composableBuilder(
+    column: $table.notesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notesPlainText => $composableBuilder(
+    column: $table.notesPlainText,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
@@ -3553,6 +4182,31 @@ class $$ChoreographiesTableFilterComposer
     column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> choreographyVideosRefs(
+    Expression<bool> Function($$ChoreographyVideosTableFilterComposer f) f,
+  ) {
+    final $$ChoreographyVideosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.choreographyVideos,
+      getReferencedColumn: (t) => t.choreographyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChoreographyVideosTableFilterComposer(
+            $db: $db,
+            $table: $db.choreographyVideos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<bool> choreographyStepsRefs(
     Expression<bool> Function($$ChoreographyStepsTableFilterComposer f) f,
@@ -3614,6 +4268,16 @@ class $$ChoreographiesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get notesJson => $composableBuilder(
+    column: $table.notesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notesPlainText => $composableBuilder(
+    column: $table.notesPlainText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -3652,11 +4316,45 @@ class $$ChoreographiesTableAnnotationComposer
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
 
+  GeneratedColumn<String> get notesJson =>
+      $composableBuilder(column: $table.notesJson, builder: (column) => column);
+
+  GeneratedColumn<String> get notesPlainText => $composableBuilder(
+    column: $table.notesPlainText,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
   GeneratedColumn<int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  Expression<T> choreographyVideosRefs<T extends Object>(
+    Expression<T> Function($$ChoreographyVideosTableAnnotationComposer a) f,
+  ) {
+    final $$ChoreographyVideosTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.choreographyVideos,
+          getReferencedColumn: (t) => t.choreographyId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ChoreographyVideosTableAnnotationComposer(
+                $db: $db,
+                $table: $db.choreographyVideos,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 
   Expression<T> choreographyStepsRefs<T extends Object>(
     Expression<T> Function($$ChoreographyStepsTableAnnotationComposer a) f,
@@ -3698,7 +4396,10 @@ class $$ChoreographiesTableTableManager
           $$ChoreographiesTableUpdateCompanionBuilder,
           (Choreography, $$ChoreographiesTableReferences),
           Choreography,
-          PrefetchHooks Function({bool choreographyStepsRefs})
+          PrefetchHooks Function({
+            bool choreographyVideosRefs,
+            bool choreographyStepsRefs,
+          })
         > {
   $$ChoreographiesTableTableManager(
     _$AppDatabase db,
@@ -3720,6 +4421,8 @@ class $$ChoreographiesTableTableManager
                 Value<DanceCategory> category = const Value.absent(),
                 Value<DanceStyle> danceStyle = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<String> notesJson = const Value.absent(),
+                Value<String> notesPlainText = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
               }) => ChoreographiesCompanion(
@@ -3728,6 +4431,8 @@ class $$ChoreographiesTableTableManager
                 category: category,
                 danceStyle: danceStyle,
                 sortOrder: sortOrder,
+                notesJson: notesJson,
+                notesPlainText: notesPlainText,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -3738,6 +4443,8 @@ class $$ChoreographiesTableTableManager
                 required DanceCategory category,
                 required DanceStyle danceStyle,
                 Value<int> sortOrder = const Value.absent(),
+                Value<String> notesJson = const Value.absent(),
+                Value<String> notesPlainText = const Value.absent(),
                 required int createdAt,
                 required int updatedAt,
               }) => ChoreographiesCompanion.insert(
@@ -3746,6 +4453,8 @@ class $$ChoreographiesTableTableManager
                 category: category,
                 danceStyle: danceStyle,
                 sortOrder: sortOrder,
+                notesJson: notesJson,
+                notesPlainText: notesPlainText,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -3757,40 +4466,66 @@ class $$ChoreographiesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({choreographyStepsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (choreographyStepsRefs) db.choreographySteps,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (choreographyStepsRefs)
-                    await $_getPrefetchedData<
-                      Choreography,
-                      $ChoreographiesTable,
-                      ChoreographyStep
-                    >(
-                      currentTable: table,
-                      referencedTable: $$ChoreographiesTableReferences
-                          ._choreographyStepsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$ChoreographiesTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).choreographyStepsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where(
-                            (e) => e.choreographyId == item.id,
-                          ),
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({
+                choreographyVideosRefs = false,
+                choreographyStepsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (choreographyVideosRefs) db.choreographyVideos,
+                    if (choreographyStepsRefs) db.choreographySteps,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (choreographyVideosRefs)
+                        await $_getPrefetchedData<
+                          Choreography,
+                          $ChoreographiesTable,
+                          ChoreographyVideo
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ChoreographiesTableReferences
+                              ._choreographyVideosRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ChoreographiesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).choreographyVideosRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.choreographyId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (choreographyStepsRefs)
+                        await $_getPrefetchedData<
+                          Choreography,
+                          $ChoreographiesTable,
+                          ChoreographyStep
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ChoreographiesTableReferences
+                              ._choreographyStepsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ChoreographiesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).choreographyStepsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.choreographyId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -3807,7 +4542,386 @@ typedef $$ChoreographiesTableProcessedTableManager =
       $$ChoreographiesTableUpdateCompanionBuilder,
       (Choreography, $$ChoreographiesTableReferences),
       Choreography,
-      PrefetchHooks Function({bool choreographyStepsRefs})
+      PrefetchHooks Function({
+        bool choreographyVideosRefs,
+        bool choreographyStepsRefs,
+      })
+    >;
+typedef $$ChoreographyVideosTableCreateCompanionBuilder =
+    ChoreographyVideosCompanion Function({
+      Value<int> id,
+      required int choreographyId,
+      required String relativePath,
+      Value<String?> originalName,
+      Value<int?> durationMs,
+      Value<int?> sizeBytes,
+      required int createdAt,
+    });
+typedef $$ChoreographyVideosTableUpdateCompanionBuilder =
+    ChoreographyVideosCompanion Function({
+      Value<int> id,
+      Value<int> choreographyId,
+      Value<String> relativePath,
+      Value<String?> originalName,
+      Value<int?> durationMs,
+      Value<int?> sizeBytes,
+      Value<int> createdAt,
+    });
+
+final class $$ChoreographyVideosTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $ChoreographyVideosTable,
+          ChoreographyVideo
+        > {
+  $$ChoreographyVideosTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ChoreographiesTable _choreographyIdTable(_$AppDatabase db) =>
+      db.choreographies.createAlias(
+        $_aliasNameGenerator(
+          db.choreographyVideos.choreographyId,
+          db.choreographies.id,
+        ),
+      );
+
+  $$ChoreographiesTableProcessedTableManager get choreographyId {
+    final $_column = $_itemColumn<int>('choreography_id')!;
+
+    final manager = $$ChoreographiesTableTableManager(
+      $_db,
+      $_db.choreographies,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_choreographyIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ChoreographyVideosTableFilterComposer
+    extends Composer<_$AppDatabase, $ChoreographyVideosTable> {
+  $$ChoreographyVideosTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get relativePath => $composableBuilder(
+    column: $table.relativePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get originalName => $composableBuilder(
+    column: $table.originalName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ChoreographiesTableFilterComposer get choreographyId {
+    final $$ChoreographiesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.choreographyId,
+      referencedTable: $db.choreographies,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChoreographiesTableFilterComposer(
+            $db: $db,
+            $table: $db.choreographies,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ChoreographyVideosTableOrderingComposer
+    extends Composer<_$AppDatabase, $ChoreographyVideosTable> {
+  $$ChoreographyVideosTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get relativePath => $composableBuilder(
+    column: $table.relativePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get originalName => $composableBuilder(
+    column: $table.originalName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ChoreographiesTableOrderingComposer get choreographyId {
+    final $$ChoreographiesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.choreographyId,
+      referencedTable: $db.choreographies,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChoreographiesTableOrderingComposer(
+            $db: $db,
+            $table: $db.choreographies,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ChoreographyVideosTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ChoreographyVideosTable> {
+  $$ChoreographyVideosTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get relativePath => $composableBuilder(
+    column: $table.relativePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get originalName => $composableBuilder(
+    column: $table.originalName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sizeBytes =>
+      $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ChoreographiesTableAnnotationComposer get choreographyId {
+    final $$ChoreographiesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.choreographyId,
+      referencedTable: $db.choreographies,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ChoreographiesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.choreographies,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ChoreographyVideosTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ChoreographyVideosTable,
+          ChoreographyVideo,
+          $$ChoreographyVideosTableFilterComposer,
+          $$ChoreographyVideosTableOrderingComposer,
+          $$ChoreographyVideosTableAnnotationComposer,
+          $$ChoreographyVideosTableCreateCompanionBuilder,
+          $$ChoreographyVideosTableUpdateCompanionBuilder,
+          (ChoreographyVideo, $$ChoreographyVideosTableReferences),
+          ChoreographyVideo,
+          PrefetchHooks Function({bool choreographyId})
+        > {
+  $$ChoreographyVideosTableTableManager(
+    _$AppDatabase db,
+    $ChoreographyVideosTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ChoreographyVideosTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ChoreographyVideosTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ChoreographyVideosTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> choreographyId = const Value.absent(),
+                Value<String> relativePath = const Value.absent(),
+                Value<String?> originalName = const Value.absent(),
+                Value<int?> durationMs = const Value.absent(),
+                Value<int?> sizeBytes = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+              }) => ChoreographyVideosCompanion(
+                id: id,
+                choreographyId: choreographyId,
+                relativePath: relativePath,
+                originalName: originalName,
+                durationMs: durationMs,
+                sizeBytes: sizeBytes,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int choreographyId,
+                required String relativePath,
+                Value<String?> originalName = const Value.absent(),
+                Value<int?> durationMs = const Value.absent(),
+                Value<int?> sizeBytes = const Value.absent(),
+                required int createdAt,
+              }) => ChoreographyVideosCompanion.insert(
+                id: id,
+                choreographyId: choreographyId,
+                relativePath: relativePath,
+                originalName: originalName,
+                durationMs: durationMs,
+                sizeBytes: sizeBytes,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$ChoreographyVideosTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({choreographyId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (choreographyId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.choreographyId,
+                                referencedTable:
+                                    $$ChoreographyVideosTableReferences
+                                        ._choreographyIdTable(db),
+                                referencedColumn:
+                                    $$ChoreographyVideosTableReferences
+                                        ._choreographyIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ChoreographyVideosTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ChoreographyVideosTable,
+      ChoreographyVideo,
+      $$ChoreographyVideosTableFilterComposer,
+      $$ChoreographyVideosTableOrderingComposer,
+      $$ChoreographyVideosTableAnnotationComposer,
+      $$ChoreographyVideosTableCreateCompanionBuilder,
+      $$ChoreographyVideosTableUpdateCompanionBuilder,
+      (ChoreographyVideo, $$ChoreographyVideosTableReferences),
+      ChoreographyVideo,
+      PrefetchHooks Function({bool choreographyId})
     >;
 typedef $$ChoreographyStepsTableCreateCompanionBuilder =
     ChoreographyStepsCompanion Function({
@@ -4589,6 +5703,8 @@ class $AppDatabaseManager {
       $$StepVideosTableTableManager(_db, _db.stepVideos);
   $$ChoreographiesTableTableManager get choreographies =>
       $$ChoreographiesTableTableManager(_db, _db.choreographies);
+  $$ChoreographyVideosTableTableManager get choreographyVideos =>
+      $$ChoreographyVideosTableTableManager(_db, _db.choreographyVideos);
   $$ChoreographyStepsTableTableManager get choreographySteps =>
       $$ChoreographyStepsTableTableManager(_db, _db.choreographySteps);
   $$KttMonthsTableTableManager get kttMonths =>

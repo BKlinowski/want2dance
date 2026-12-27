@@ -207,7 +207,14 @@ class _ChoreoListScreenState extends ConsumerState<ChoreoListScreen> {
     }
 
     try {
-      await ref.read(choreoRepositoryProvider).deleteChoreography(choreo.id);
+      final videoPaths = await ref
+          .read(choreoRepositoryProvider)
+          .deleteChoreography(choreo.id);
+      if (videoPaths.isNotEmpty) {
+        await ref
+            .read(videoStorageServiceProvider)
+            .deleteVideoFiles(videoPaths);
+      }
     } catch (_) {
       _showErrorSnackBar('Nie udało się usunąć choreografii.');
     }
